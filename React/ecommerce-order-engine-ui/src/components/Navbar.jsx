@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 
 import {
   NavLink,
-  useLocation,
   useNavigate,
 } from "react-router-dom";
 
@@ -56,7 +55,7 @@ function Navbar() {
 
   const { cartItems } = useCart();
 
-  const location = useLocation();
+  
   const navigate = useNavigate();
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -113,9 +112,7 @@ function Navbar() {
    * =======================================================
    */
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
+
 
   useEffect(() => {
     if (!menuOpen) {

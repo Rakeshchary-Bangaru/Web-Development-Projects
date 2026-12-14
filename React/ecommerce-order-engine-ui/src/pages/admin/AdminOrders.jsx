@@ -4,6 +4,8 @@ import {
   useState,
 } from "react";
 
+import RefundManager from "../../components/admin/RefundManager";
+
 import {
   getOrders,
   updateOrderStatus,
@@ -19,6 +21,14 @@ function AdminOrders() {
     expandedOrderId,
     setExpandedOrderId,
   ] = useState(null);
+
+  const [refundOrderId, setRefundOrderId] = useState(null);
+
+function handleManageRefunds(orderId) {
+  setRefundOrderId((current) =>
+    current === orderId ? null : orderId
+  );
+}
 
   const [loading, setLoading] =
     useState(true);
@@ -53,11 +63,32 @@ function AdminOrders() {
   }
 
 
-  useEffect(() => {
 
-    loadOrders();
+useEffect(() => {
+  let active = true;
 
-  }, []);
+  getOrders()
+    .then((data) => {
+      if (active) {
+        setOrders(data);
+      }
+    })
+    .catch((err) => {
+      if (active) {
+        setError(err.message);
+      }
+    })
+    .finally(() => {
+      if (active) {
+        setLoading(false);
+      }
+    });
+
+  return () => {
+    active = false;
+  };
+}, []);
+
 
 
   function handleViewItems(orderId) {
@@ -362,6 +393,20 @@ function AdminOrders() {
                     key={order.id}
                   >
 
+
+                      {refundOrderId === order.id && (
+                        <tr className="order-items-row">
+                          <td colSpan={7}>
+                            <RefundManager
+                              key={order.id}
+                              orderId={order.id}
+                              onClose={() => setRefundOrderId(null)}
+                            />
+                          </td>
+                        </tr>
+                      )}
+
+
                     <tr>
 
                       <td>
@@ -463,6 +508,18 @@ function AdminOrders() {
                           >
                             Update Status
                           </button>
+
+
+                          <button
+                            type="button"
+                            className="admin-view-button"
+                            onClick={() => handleManageRefunds(order.id)}
+                          >
+                            {refundOrderId === order.id
+                              ? "Hide Refunds"
+                              : "Manage Refunds"}
+                          </button>
+
 
                         </div>
 

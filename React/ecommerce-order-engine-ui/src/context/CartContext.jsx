@@ -540,6 +540,48 @@ export function CartProvider({ children }) {
     );
   }
 
+  function removePurchasedItems(purchasedItems) {
+  if (!Array.isArray(purchasedItems)) {
+    return;
+  }
+
+  const purchased = new Map();
+
+  for (const item of purchasedItems) {
+    const quantity = Number(item.quantity);
+
+    if (
+      item.productId == null ||
+      !Number.isSafeInteger(quantity) ||
+      quantity <= 0
+    ) {
+      return;
+    }
+
+    const key = String(item.productId);
+
+    purchased.set(
+      key,
+      (purchased.get(key) || 0) + quantity
+    );
+  }
+
+  updateItems((previousItems) =>
+    previousItems
+      .map((item) => {
+        const purchasedQuantity =
+          purchased.get(String(item.id)) || 0;
+
+        return {
+          ...item,
+          cartQuantity:
+            item.cartQuantity - purchasedQuantity,
+        };
+      })
+      .filter((item) => item.cartQuantity > 0)
+  );
+}
+
   /*
    * =======================================================
    * CLEAR CURRENT USER'S CART
@@ -549,6 +591,83 @@ export function CartProvider({ children }) {
   function clearCart() {
     updateItems(() => []);
   }
+
+  function reconcilePaidOrder(orderId, purchasedItems) {
+  if (
+    loading ||
+    !cartScope?.startsWith("user:") ||
+    !storageKey ||
+    !cartStorage ||
+    !Number.isSafeInteger(Number(orderId)) ||
+    !Array.isArray(purchasedItems) ||
+    purchasedItems.length === 0
+  ) {
+    return false;
+  }
+
+  const receiptKey =
+    `ecommerce:cart:paid-sync:${userId}:${orderId}`;
+
+  // Already reconciled — never deduct quantities twice.
+  if (localStorage.getItem(receiptKey) === "done") {
+    return true;
+  }
+
+  const purchased = new Map();
+
+  for (const item of purchasedItems) {
+    const quantity = Number(item.quantity);
+
+    if (
+      item.productId == null ||
+      !Number.isSafeInteger(quantity) ||
+      quantity <= 0
+    ) {
+      return false;
+    }
+
+    const key = String(item.productId);
+
+    purchased.set(
+      key,
+      (purchased.get(key) || 0) + quantity
+    );
+  }
+
+  const currentItems = readCart(storageKey, cartStorage);
+
+  const updatedItems = currentItems
+    .map((item) => {
+      const quantity =
+        purchased.get(String(item.id)) || 0;
+
+      return {
+        ...item,
+        cartQuantity: item.cartQuantity - quantity,
+      };
+    })
+    .filter((item) => item.cartQuantity > 0);
+
+  // Write the receipt first, so repeated calls cannot
+  // subtract quantities again.
+  try {
+    localStorage.setItem(receiptKey, "done");
+  } catch {
+    return false;
+  }
+
+  if (!saveCart(storageKey, updatedItems, cartStorage)) {
+    localStorage.removeItem(receiptKey);
+    return false;
+  }
+
+  setCartState({
+    scope: cartScope,
+    items: updatedItems,
+  });
+
+  return true;
+}
 
   /*
    * =======================================================
@@ -587,6 +706,7 @@ export function CartProvider({ children }) {
         increaseQuantity,
         decreaseQuantity,
         removeFromCart,
+          reconcilePaidOrder,
         clearCart,
         clearGuestCart,
       }}

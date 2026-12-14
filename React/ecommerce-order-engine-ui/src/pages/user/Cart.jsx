@@ -4,6 +4,7 @@ import { ShoppingBag } from "lucide-react";
 
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
+import DemoPaymentNotice from "../../components/DemoPaymentNotice";
 
 // Reuse the existing product image component.
 import ProductImage from "../../components/ProductImage";
@@ -100,6 +101,8 @@ function Cart() {
 
   return (
     <div className="cart-page">
+
+      <DemoPaymentNotice />
       {/* PAGE HEADER */}
 
       <div className="cart-page-header">

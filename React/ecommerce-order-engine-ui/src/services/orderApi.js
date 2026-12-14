@@ -1,6 +1,7 @@
 
 import { authenticatedFetch } from "./apiClient";
 
+
 const BASE_URL = "/api/orders";
 
 const CUSTOMER_ORDERS_URL = "/api/customer/orders";
@@ -72,6 +73,52 @@ export async function getMyOrders() {
 
   return response.json();
 }
+
+
+/*
+ * =========================================================
+ * CUSTOMER — CANCEL OWN UNPAID ORDER
+ * ---------------------------------------------------------
+ *
+ * Customer identity is obtained from the authenticated JWT.
+ *
+ * Cancellation is allowed only when:
+ * - The order belongs to the authenticated customer.
+ * - The order is CREATED.
+ * - No payment attempts exist.
+ *
+ * Inventory restoration is handled transactionally
+ * by OrderCancellationService in the backend.
+ * =========================================================
+ */
+export async function cancelMyOrder(orderId) {
+
+  if (
+    !Number.isSafeInteger(Number(orderId)) ||
+    Number(orderId) <= 0
+  ) {
+    throw new Error("Invalid order ID");
+  }
+
+  const response = await authenticatedFetch(
+    `${CUSTOMER_ORDERS_URL}/${encodeURIComponent(orderId)}/cancel`,
+    {
+      method: "POST",
+    }
+  );
+
+  if (!response.ok) {
+    await handleApiError(
+      response,
+      response.status === 409
+        ? "This order can no longer be cancelled."
+        : "Failed to cancel your order"
+    );
+  }
+
+  return response.json();
+}
+
 
 /*
  * =========================================================

@@ -9,7 +9,7 @@ const API_BASE = (
 const MAX_IMAGES = 8;
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
-export default function ProductImageManager({
+ function ProductImageManagerContent({
   productId,
   productName,
   token,
@@ -25,42 +25,39 @@ export default function ProductImageManager({
   const endpoint =
     `${API_BASE}/api/products/${productId}/images`;
 
-  useEffect(() => {
-    const controller = new AbortController();
+ 
+useEffect(() => {
+  const controller = new AbortController();
 
-    setLoading(true);
-    setError("");
-    setImages([]);
-    setFile(null);
+  fetch(endpoint, {
+    signal: controller.signal,
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        throw new Error("Unable to load product images");
+      }
 
-    fetch(endpoint, {
-      signal: controller.signal,
+      return response.json();
     })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error("Unable to load product images");
-        }
+    .then((data) => {
+      if (!controller.signal.aborted) {
+        setImages(data);
+      }
+    })
+    .catch((err) => {
+      if (!controller.signal.aborted) {
+        setError(err.message);
+      }
+    })
+    .finally(() => {
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
+    });
 
-        return response.json();
-      })
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setImages(data);
-        }
-      })
-      .catch((err) => {
-        if (err.name !== "AbortError") {
-          setError(err.message);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      });
+  return () => controller.abort();
+}, [endpoint]);
 
-    return () => controller.abort();
-  }, [endpoint]);
 
   async function loadImages() {
     const response = await fetch(endpoint);
@@ -335,4 +332,24 @@ async function handleUpload(event) {
       )}
     </div>
   );
+
+  
 }
+
+export default function ProductImageManager({
+  productId,
+  productName,
+  token,
+  onClose,
+}) {
+  return (
+    <ProductImageManagerContent
+      key={productId ?? "no-product"}
+      productId={productId}
+      productName={productName}
+      token={token}
+      onClose={onClose}
+    />
+  );
+}
+

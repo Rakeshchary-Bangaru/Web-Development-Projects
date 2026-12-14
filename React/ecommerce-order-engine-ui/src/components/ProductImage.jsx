@@ -6,24 +6,26 @@ const API_BASE = (
   import.meta.env.VITE_API_BASE_URL || ""
 ).replace(/\/$/, "");
 
-export default function ProductImage({
+/*
+ * Handles image loading for a single product.
+ *
+ * Giving this component a product-specific key
+ * ensures its state resets when the product changes.
+ */
+function ProductImageContent({
   productId,
-  productName = "Product",
-  className = "",
+  productName,
+  className,
 }) {
   const [imageUrl, setImageUrl] = useState(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!productId) {
-      setImageUrl(null);
       return;
     }
 
     const controller = new AbortController();
-
-    setImageUrl(null);
-    setFailed(false);
 
     async function fetchPrimaryImage() {
       try {
@@ -48,7 +50,7 @@ export default function ProductImage({
           );
         }
       } catch (error) {
-        if (error.name !== "AbortError") {
+        if (!controller.signal.aborted) {
           console.error("Product image error:", error);
           setFailed(true);
         }
@@ -77,5 +79,20 @@ export default function ProductImage({
         </div>
       )}
     </div>
+  );
+}
+
+export default function ProductImage({
+  productId,
+  productName = "Product",
+  className = "",
+}) {
+  return (
+    <ProductImageContent
+      key={productId ?? "no-product"}
+      productId={productId}
+      productName={productName}
+      className={className}
+    />
   );
 }
